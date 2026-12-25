@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -22,11 +23,13 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.List;
 import java.util.Objects;
 
 public class ConfigManager {
-    public static final int CONFIG_VERSION = 2;
+    public static final int CONFIG_VERSION = 3;
     public static final Codec<RegistryEntry<Item>> ITEM_ENTRY_CODEC = Registries.ITEM.getEntryCodec();
+    public static final Codec<RegistryEntry<EntityType<?>>> ENTITY_TYPE_ENTRY_CODEC = Registries.ENTITY_TYPE.getEntryCodec();
     private static final String CONFIG_PATH_PREFIX = System.getProperty("user.dir") + "/config/" + MythicWorldTweaks.MOD_ID;
     private static final String CONFIG_FILE_NAME = "config.json";
     private static final String DEFAULT_CONFIG_FILE_NAME = String.format("default_config_v%s.json", CONFIG_VERSION);
@@ -41,6 +44,7 @@ public class ConfigManager {
     private volatile NetworkSyncedConfig configToSend = null;
     private volatile ModConfig combinedConfig = null;
     private boolean initialConfigSucceeded = false;
+    private List<EntityType<?>> legacyAttackRangeEntities = List.of();
 
     public ConfigManager(ModConfig initialConfig) {
         modEnabled = initialConfig.modEnabled();
@@ -215,7 +219,8 @@ public class ConfigManager {
                                         localTweaksEnabled && valueTweaksFromFile.playerDeathItemProtection().enabled() ? valueTweaksFromFile.playerDeathItemProtection() : defaultValueTweaks.playerDeathItemProtection(),
                                         localTweaksEnabled ? valueTweaksFromFile.vaultReuse() : ModConfig.DEFAULT_CONFIG.tweaks().valueTweaks().vaultReuse(),
                                         localTweaksEnabled && valueTweaksFromFile.itemExplosionResistance().enabled() ? valueTweaksFromFile.itemExplosionResistance() : defaultValueTweaks.itemExplosionResistance(),
-                                        localTweaksEnabled && valueTweaksFromFile.trialSpawnerCooldownOverride().enabled() ? valueTweaksFromFile.trialSpawnerCooldownOverride() : defaultValueTweaks.trialSpawnerCooldownOverride()
+                                        localTweaksEnabled && valueTweaksFromFile.trialSpawnerCooldownOverride().enabled() ? valueTweaksFromFile.trialSpawnerCooldownOverride() : defaultValueTweaks.trialSpawnerCooldownOverride(),
+                                        localTweaksEnabled && valueTweaksFromFile.legacyAttackRange().enabled() ? valueTweaksFromFile.legacyAttackRange() : defaultValueTweaks.legacyAttackRange()
                                 )
                         ),
                         itemEditorConfig.enabled() ? itemEditorConfig : ModConfig.DEFAULT_CONFIG.itemEditorConfig(),
@@ -225,9 +230,15 @@ public class ConfigManager {
         configToSend = new NetworkSyncedConfig(combinedConfig.tweaks().syncedToggleTweaks1(), combinedConfig.tweaks().valueTweaks().wardenAttributesControl(), combinedConfig.itemEditorConfig());
     }
 
+    @SuppressWarnings("unchecked")
     private void applyBakedConfig() {
         ItemEditor.applyFromModConfig();
         WardenEntityStuff.modifyWardenAttributes();
         WardenEntityStuff.WardenEntityTracker.INSTANCE.refreshWardens();
+        legacyAttackRangeEntities = (List<EntityType<?>>) (List<?>) getConfig().tweaks().valueTweaks().legacyAttackRange().inclusionList().stream().map(RegistryEntry::value).toList();
+    }
+
+    public List<EntityType<?>> getLegacyAttackRangeEntities() {
+        return legacyAttackRangeEntities;
     }
 }

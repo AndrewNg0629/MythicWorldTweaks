@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.FoodComponent;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.Item;
@@ -53,7 +54,8 @@ public record ModConfig(
                             new Tweaks.ValueTweaks.PlayerDeathItemProtection(false, 12000, false, false),
                             new Tweaks.ValueTweaks.VaultReuse(false, 300, false, 600, false),
                             new Tweaks.ValueTweaks.ItemExplosionResistance(false, List.of()),
-                            new ModConfig.Tweaks.ValueTweaks.TrialSpawnerCooldownOverride(false, 1800, false)
+                            new ModConfig.Tweaks.ValueTweaks.TrialSpawnerCooldownOverride(false, 1800, false),
+                            new Tweaks.ValueTweaks.LegacyAttackRange(false, List.of())
                     )
             ),
             new ItemEditorConfig(false, List.of()),
@@ -161,7 +163,8 @@ public record ModConfig(
                 PlayerDeathItemProtection playerDeathItemProtection,
                 VaultReuse vaultReuse,
                 ItemExplosionResistance itemExplosionResistance,
-                TrialSpawnerCooldownOverride trialSpawnerCooldownOverride
+                TrialSpawnerCooldownOverride trialSpawnerCooldownOverride,
+                LegacyAttackRange legacyAttackRange
         ) {
             public static final MapCodec<ValueTweaks> CODEC = RecordCodecBuilder.mapCodec(
                     instance -> instance.group(
@@ -173,7 +176,8 @@ public record ModConfig(
                             PlayerDeathItemProtection.CODEC.fieldOf("player_death_item_protection").forGetter(ValueTweaks::playerDeathItemProtection),
                             VaultReuse.CODEC.fieldOf("vault_reuse").forGetter(ValueTweaks::vaultReuse),
                             ItemExplosionResistance.CODEC.fieldOf("item_explosion_resistance").forGetter(ValueTweaks::itemExplosionResistance),
-                            TrialSpawnerCooldownOverride.CODEC.fieldOf("trial_spawner_cooldown_override").forGetter(ValueTweaks::trialSpawnerCooldownOverride)
+                            TrialSpawnerCooldownOverride.CODEC.fieldOf("trial_spawner_cooldown_override").forGetter(ValueTweaks::trialSpawnerCooldownOverride),
+                            LegacyAttackRange.CODEC.fieldOf("legacy_attack_range").forGetter(ValueTweaks::legacyAttackRange)
                     ).apply(instance, ValueTweaks::new)
             );
 
@@ -308,6 +312,18 @@ public record ModConfig(
                                 Codec.INT.fieldOf("cooldown").forGetter(TrialSpawnerCooldownOverride::cooldown),
                                 Codec.BOOL.fieldOf("wthit_integration").forGetter(TrialSpawnerCooldownOverride::wthitIntegration)
                         ).apply(instance, TrialSpawnerCooldownOverride::new)
+                );
+            }
+
+            public record LegacyAttackRange(
+                    boolean enabled,
+                    List<RegistryEntry<EntityType<?>>> inclusionList
+            ) {
+                public static final Codec<LegacyAttackRange> CODEC = RecordCodecBuilder.create(
+                        instance -> instance.group(
+                                Codec.BOOL.fieldOf("enabled").forGetter(LegacyAttackRange::enabled),
+                                ConfigManager.ENTITY_TYPE_ENTRY_CODEC.listOf().fieldOf("inclusion_list").forGetter(LegacyAttackRange::inclusionList)
+                        ).apply(instance, LegacyAttackRange::new)
                 );
             }
         }
